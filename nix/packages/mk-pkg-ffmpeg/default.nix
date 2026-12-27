@@ -46,7 +46,7 @@ let
     cd $src
     patch -p1 <${../../../patches/ffmpeg-fix-vp9-hwaccel.patch}
     patch -p1 <${../../../patches/ffmpeg-fix-ios-hdr-texture.patch}
-    patch -p1 <${../../../patches/ffmpeg-hls-kazumi-combined.patch}
+    patch -p1 <${../../../patches/ffmpeg-hls-anime-combined.patch}
     patch -p1 <${../../../patches/ffmpeg-http-content-encoding.patch}
     cd -
 
