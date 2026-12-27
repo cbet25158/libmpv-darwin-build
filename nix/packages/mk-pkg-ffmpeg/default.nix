@@ -25,6 +25,8 @@ let
   nativeFile = callPackage ../../utils/native-file/default.nix { };
   crossFile = callPackage ../../utils/cross-file/default.nix { };
   mbedtls = callPackage ../mk-pkg-mbedtls/default.nix { };
+  brotli = callPackage ../mk-pkg-brotli/default.nix { };
+  zstd = callPackage ../mk-pkg-zstd/default.nix { };
   dav1d = callPackage ../mk-pkg-dav1d/default.nix { };
   libxml2 = callPackage ../mk-pkg-libxml2/default.nix { };
   libvorbis = callPackage ../mk-pkg-libvorbis/default.nix { };
@@ -43,11 +45,9 @@ let
 
     cd $src
     patch -p1 <${../../../patches/ffmpeg-fix-vp9-hwaccel.patch}
-    patch -p1 <${../../../patches/ffmpeg-fix-hls-mp4-seek.patch}
     patch -p1 <${../../../patches/ffmpeg-fix-ios-hdr-texture.patch}
-    patch -p1 <${../../../patches/ffmpeg-fix-dash-base-url-escape.patch}
-    patch -p1 <${../../../patches/ffmpeg-hls-anime-combined.patch}
-    patch -p1 <${../../../patches/ffmpeg-hls-seek-backport.patch}
+    patch -p1 <${../../../patches/ffmpeg-hls-kazumi-combined.patch}
+    patch -p1 <${../../../patches/ffmpeg-http-content-encoding.patch}
     cd -
 
     cp ${./meson.build} $src/meson.build
@@ -70,7 +70,11 @@ pkgs.stdenvNoCC.mkDerivation {
     pkgs.pkg-config
   ];
   buildInputs =
-    [ mbedtls ]
+    [
+      mbedtls
+      brotli
+      zstd
+    ]
     ++ pkgs.lib.optionals (flavor == flavors.encodersgpl) [
       libvorbis
     ]
