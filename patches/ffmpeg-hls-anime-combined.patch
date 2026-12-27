@@ -1,16 +1,35 @@
+HLS probing changes for ffmpeg master, without the ad filter.
+
+Based on patches/ffmpeg-hls-kazumi-combined.patch of
+Predidit/libmpv-darwin-build 430a4cb (0.7.0), which was taken from
+Predidit/libmpv-win32-video-cmake @ b08d0912d336. Regenerated against
+the pinned ffmpeg a969c0ca with the earlier ffmpeg patches applied, in
+the order of nix/packages/mk-pkg-ffmpeg/default.nix.
+
+Removed: the PTS based ad filter and everything that only serves it
+(hls_ad_filter option, discontinuity tracking in parse_playlist, the ad
+state in HLSContext, packet dropping and PTS offset compensation in
+hls_read_packet, the state reset in hls_read_seek).
+
+Kept:
+- seg_allow_img and the png/gif signature peek before the first segment
+  is probed
+- hls_probe: a playlist with a non-standard extension and MIME type gets
+  a lowered probe score instead of being rejected
+
 diff --git a/libavformat/hls.c b/libavformat/hls.c
-index 114f399..2837bd5 100644
+index 2cea4df..165081d 100644
 --- a/libavformat/hls.c
 +++ b/libavformat/hls.c
-@@ -220,6 +220,7 @@ typedef struct HLSContext {
+@@ -281,6 +281,7 @@ typedef struct HLSContext {
      AVIOInterruptCB *interrupt_callback;
      AVDictionary *avio_opts;
      AVDictionary *seg_format_opts;
 +    int seg_allow_img;
      char *allowed_extensions;
-     int max_reload;
-     int http_persistent;
-@@ -2112,7 +2113,56 @@ static int hls_read_header(AVFormatContext *s)
+     char *allowed_segment_extensions;
+     int extension_picky;
+@@ -2930,7 +2931,56 @@ static int hls_read_header(AVFormatContext *s)
              pls->ctx->max_analyze_duration = s->max_analyze_duration > 0 ? s->max_analyze_duration : 4 * AV_TIME_BASE;
              pls->ctx->interrupt_callback = s->interrupt_callback;
              url = av_strdup(pls->segments[0]->url);
@@ -65,10 +84,21 @@ index 114f399..2837bd5 100644
 +                }
 +                ret = av_probe_input_buffer(&pls->pb.pub, &in_fmt, probe_url, NULL, probe_offset, 0);
 +            }
-             if (ret < 0) {
-                 /* Free the ctx - it isn't initialized properly at this point,
-                 * so avformat_close_input shouldn't be called. If
-@@ -2565,6 +2615,8 @@ static const AVOption hls_options[] = {
+ 
+             for (int n = 0; n < pls->n_segments; n++)
+                 if (ret >= 0)
+@@ -3579,8 +3629,8 @@ static int hls_probe(const AVProbeData *p)
+             !mime_x &&
+             !av_match_ext    (p->filename, "m3u8,m3u") &&
+              ff_match_url_ext(p->filename, "m3u8,m3u") <= 0) {
+-            av_log(NULL, AV_LOG_ERROR, "Not detecting m3u8/hls with non standard extension and non standard mime type\n");
+-            return 0;
++            av_log(NULL, AV_LOG_WARNING, "HLS playlist with non-standard extension/MIME, lowering probe score\n");
++            return AVPROBE_SCORE_MAX / 2;
+         }
+         if (mime_x)
+             av_log(NULL, AV_LOG_WARNING, "mime type is not rfc8216 compliant\n");
+@@ -3630,6 +3680,8 @@ static const AVOption hls_options[] = {
          OFFSET(seg_format_opts), AV_OPT_TYPE_DICT, {.str = NULL}, 0, 0, FLAGS},
      {"seg_max_retry", "Maximum number of times to reload a segment on error.",
       OFFSET(seg_max_retry), AV_OPT_TYPE_INT, {.i64 = 0}, 0, INT_MAX, FLAGS},
